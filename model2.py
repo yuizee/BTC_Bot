@@ -1,10 +1,13 @@
 """BTC 模型 2:4h 大方向、1h 中方向、15m RSI 進場。"""
 import json
 import math
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-LOG = Path(__file__).with_name("logs") / "model2.jsonl"
+# Railway 上把 DATA_DIR 指到 Volume;本機不設就用專案資料夾
+DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).parent)
+LOG = DATA / "logs" / "model2.jsonl"
 EPIC, VERSION = "BTCUSD", "m2-v1"
 
 
@@ -13,7 +16,7 @@ def mid(p):
 
 
 def write_log(event, data):
-    LOG.parent.mkdir(exist_ok=True)
+    LOG.parent.mkdir(parents=True, exist_ok=True)
     row = {"logged_at": datetime.now(timezone.utc).isoformat(), "event": event, **data}
     with LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
