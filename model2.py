@@ -9,6 +9,11 @@ from pathlib import Path
 DATA = Path(os.environ.get("DATA_DIR") or Path(__file__).parent)
 LOG = DATA / "logs" / "model2.jsonl"
 EPIC, VERSION = "BTCUSD", "m2-v1"
+TICK = 0.05                    # 最小報價步長
+
+
+def to_step(value, step=TICK):
+    return round(round(value / step) * step, 2)
 
 
 def mid(p):
@@ -92,7 +97,7 @@ def compute(api, state):
     market = api.get(f"/markets/{EPIC}")
     snap, rules = market["snapshot"], market["dealingRules"]
     entry = snap["offer"] if mid_side == 1 else snap["bid"]
-    dist = max(1.5 * atr(h1), 0.008 * entry)
+    dist = to_step(max(1.5 * atr(h1), 0.008 * entry))
     bal = api.checked_account()["balance"]
     lev = api.get("/accounts/preferences")["leverages"]["CRYPTOCURRENCIES"]["current"]
     step = rules["minSizeIncrement"]["value"]
@@ -101,9 +106,9 @@ def compute(api, state):
     if size < rules["minDealSize"]["value"]:
         return None
     return {"model": VERSION, "action": "BUY" if mid_side == 1 else "SELL",
-            "tier": tier, "entry": entry, "stop_dist": round(dist, 2),
-            "stop": round(entry - mid_side * dist, 2),
-            "target": round(entry + mid_side * 2 * dist, 2),
+            "tier": tier, "entry": entry, "stop_dist": dist,
+            "stop": to_step(entry - mid_side * dist),
+            "target": to_step(entry + mid_side * 2 * dist),
             "size": size, "risk_usd": round(size * dist, 2),
             "rsi": round(cur, 1), "spread": round(snap["offer"] - snap["bid"], 2),
             "status": snap["marketStatus"]}
